@@ -2,7 +2,7 @@ name: agora_market_app
 description: "AgoraMarket - High-Performance Vertical Video Job and Service Marketplace"
 publish_to: 'none'
 
-version: 1.0.1+2
+version: 1.0.2+3
 
 environment:
   sdk: ^3.13.7

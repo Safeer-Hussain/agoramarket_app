@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ class VideoReelCanvas extends StatefulWidget {
 class _VideoReelCanvasState extends State<VideoReelCanvas>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
+  Timer? _playbackTimer;
 
   @override
   void initState() {
@@ -34,11 +36,22 @@ class _VideoReelCanvasState extends State<VideoReelCanvas>
     );
     if (!WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
       _animController.repeat();
+      _playbackTimer = Timer.periodic(
+        const Duration(milliseconds: 100),
+        _onPlaybackTick,
+      );
     }
+  }
+
+  void _onPlaybackTick(Timer timer) {
+    if (!mounted || !widget.isSelected) return;
+    final feedProvider = Provider.of<VideoFeedProvider>(context, listen: false);
+    feedProvider.advancePlayback(0.1);
   }
 
   @override
   void dispose() {
+    _playbackTimer?.cancel();
     _animController.dispose();
     super.dispose();
   }
@@ -47,6 +60,9 @@ class _VideoReelCanvasState extends State<VideoReelCanvas>
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final feedProvider = Provider.of<VideoFeedProvider>(context);
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    final topOffset = isLandscape ? 10.0 : 48.0;
 
     final isTest = WidgetsBinding.instance.runtimeType.toString().contains(
       'Test',
@@ -113,7 +129,7 @@ class _VideoReelCanvasState extends State<VideoReelCanvas>
 
             // Latency Frame Badge in top-left
             Positioned(
-              top: 48,
+              top: topOffset,
               left: 16,
               child: Consumer<RenderLatencyMonitor>(
                 builder: (context, monitor, _) {
@@ -157,12 +173,55 @@ class _VideoReelCanvasState extends State<VideoReelCanvas>
               ),
             ),
 
-            // Top right controls: Mute + Playback speed
+            // Top right controls: Captions toggle + Playback speed + Mute
             Positioned(
-              top: 48,
+              top: topOffset,
               right: 16,
               child: Row(
                 children: [
+                  Semantics(
+                    button: true,
+                    label: feedProvider.showTranscriptHud
+                        ? 'Hide synchronized transcript captions'
+                        : 'Show synchronized transcript captions',
+                    child: InkWell(
+                      onTap: () => feedProvider.toggleTranscriptHud(),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        constraints: BoxConstraints(
+                          minWidth: isLandscape ? 38 : 44,
+                          minHeight: isLandscape ? 38 : 44,
+                        ),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: feedProvider.showTranscriptHud
+                              ? colorScheme.primaryContainer.withValues(
+                                  alpha: 0.9,
+                                )
+                              : colorScheme.surfaceContainerHighest.withValues(
+                                  alpha: 0.75,
+                                ),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: feedProvider.showTranscriptHud
+                                ? colorScheme.primary
+                                : colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: Icon(
+                          feedProvider.showTranscriptHud
+                              ? Icons.subtitles_rounded
+                              : Icons.subtitles_outlined,
+                          size: 16,
+                          color: feedProvider.showTranscriptHud
+                              ? colorScheme.onPrimaryContainer
+                              : colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
                   Semantics(
                     button: true,
                     label:
@@ -171,9 +230,9 @@ class _VideoReelCanvasState extends State<VideoReelCanvas>
                       onTap: () => feedProvider.cyclePlaybackSpeed(),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
+                        constraints: BoxConstraints(
+                          minWidth: isLandscape ? 42 : 48,
+                          minHeight: isLandscape ? 38 : 44,
                         ),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(
@@ -198,7 +257,7 @@ class _VideoReelCanvasState extends State<VideoReelCanvas>
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Semantics(
                     button: true,
                     label: feedProvider.isMuted
@@ -208,9 +267,9 @@ class _VideoReelCanvasState extends State<VideoReelCanvas>
                       onTap: () => feedProvider.toggleMute(),
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
+                        constraints: BoxConstraints(
+                          minWidth: isLandscape ? 38 : 44,
+                          minHeight: isLandscape ? 38 : 44,
                         ),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.all(8),

@@ -8,6 +8,8 @@ import 'widgets/publish_pitch_modal.dart';
 import 'widgets/hire_modal.dart';
 import 'widgets/comment_sheet.dart';
 import 'widgets/share_sheet.dart';
+import 'widgets/live_caption_pill.dart';
+import 'widgets/voice_transcript_sheet.dart';
 
 class VideoFeedView extends StatefulWidget {
   const VideoFeedView({super.key});
@@ -352,6 +354,10 @@ class _VideoFeedViewState extends State<VideoFeedView> {
                 ),
                 const SizedBox(height: 10),
 
+                // Synchronized Voice Pitch Waveform & Speech Telemetry Card
+                LiveCaptionPill(pitch: pitch, showMetricsRow: true),
+                const SizedBox(height: 10),
+
                 // Skills
                 Wrap(
                   spacing: 6,
@@ -414,6 +420,7 @@ class _VideoFeedViewState extends State<VideoFeedView> {
                       onPressed: () => feedProvider.toggleLike(pitch.id),
                     ),
                     IconButton.filledTonal(
+                      tooltip: 'Discuss pitch comments',
                       icon: const Icon(
                         Icons.chat_bubble_outline_rounded,
                         size: 18,
@@ -421,6 +428,13 @@ class _VideoFeedViewState extends State<VideoFeedView> {
                       onPressed: () => CommentSheet.show(context, pitch.id),
                     ),
                     IconButton.filledTonal(
+                      tooltip: 'Voice pitch transcript and telemetry',
+                      icon: const Icon(Icons.graphic_eq_rounded, size: 18),
+                      onPressed: () =>
+                          VoiceTranscriptSheet.show(context, pitch),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: 'Share pitch',
                       icon: const Icon(Icons.share_outlined, size: 18),
                       onPressed: () => ShareSheet.show(context, pitch),
                     ),

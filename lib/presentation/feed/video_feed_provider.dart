@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/voice_pitch_synthesizer.dart';
 import '../../domain/entities/bookmark_folder.dart';
 import '../../domain/entities/pitch_bookmark.dart';
 import '../../domain/entities/video_pitch.dart';
 import '../../domain/entities/comment.dart';
+import '../../domain/entities/voice_transcript.dart';
 import '../../domain/repositories/marketplace_repository.dart';
 
 class VideoFeedProvider extends ChangeNotifier {
@@ -23,6 +25,8 @@ class VideoFeedProvider extends ChangeNotifier {
   double _playbackProgress = 0.35;
 
   final Map<String, List<Comment>> _commentsCache = {};
+  final Map<String, VoiceTelemetrySnapshot> _telemetryCache = {};
+  bool _showTranscriptHud = true;
   bool _disposed = false;
 
   // Bookmark collections and taxonomy
@@ -62,6 +66,55 @@ class VideoFeedProvider extends ChangeNotifier {
   bool get isMuted => _isMuted;
   double get playbackSpeed => _playbackSpeed;
   double get playbackProgress => _playbackProgress;
+  bool get showTranscriptHud => _showTranscriptHud;
+
+  VoiceTelemetrySnapshot getTelemetryForPitch(VideoPitch pitch) {
+    return _telemetryCache.putIfAbsent(
+      pitch.id,
+      () => VoicePitchSynthesizer.synthesizeFromPitch(pitch),
+    );
+  }
+
+  TranscriptSegment? getActiveSegmentForPitch(VideoPitch pitch) {
+    return getTelemetryForPitch(pitch).activeSegmentAt(_playbackProgress);
+  }
+
+  String getFormattedPosition(VideoPitch pitch) {
+    return getTelemetryForPitch(pitch).formatTimestampAt(_playbackProgress);
+  }
+
+  void toggleTranscriptHud() {
+    _showTranscriptHud = !_showTranscriptHud;
+    notifyListeners();
+  }
+
+  void advancePlayback(double deltaSeconds) {
+    if (!_isPlaying || deltaSeconds <= 0) return;
+    final pitch = currentPitch;
+    if (pitch == null) return;
+
+    final telemetry = getTelemetryForPitch(pitch);
+    final durationSeconds = (telemetry.totalDurationMs / 1000.0).clamp(
+      1.0,
+      3600.0,
+    );
+    final step = (deltaSeconds * _playbackSpeed) / durationSeconds;
+    var nextProgress = _playbackProgress + step;
+    if (nextProgress >= 1.0) {
+      nextProgress = nextProgress - 1.0;
+    }
+    _playbackProgress = nextProgress.clamp(0.0, 1.0);
+    notifyListeners();
+  }
+
+  void seekToSegment(VideoPitch pitch, TranscriptSegment segment) {
+    final telemetry = getTelemetryForPitch(pitch);
+    _playbackProgress = VoicePitchSynthesizer.progressForSegment(
+      segment,
+      telemetry.totalDurationMs,
+    );
+    notifyListeners();
+  }
 
   List<Comment> getCommentsForPitch(String pitchId) =>
       _commentsCache[pitchId] ?? [];
@@ -107,6 +160,7 @@ class VideoFeedProvider extends ChangeNotifier {
 
     try {
       _pitches = await repository.getVideoPitches();
+      _telemetryCache.clear();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {

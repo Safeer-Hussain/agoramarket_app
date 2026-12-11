@@ -9,7 +9,9 @@ import 'comment_sheet.dart';
 import 'share_sheet.dart';
 import 'hire_modal.dart';
 import 'bookmark_collections_sheet.dart';
+import 'live_caption_pill.dart';
 import 'save_to_folder_modal.dart';
+import 'voice_transcript_sheet.dart';
 
 class VideoOverlayHud extends StatelessWidget {
   final VideoPitch pitch;
@@ -34,6 +36,52 @@ class VideoOverlayHud extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (feedProvider.showTranscriptHud) ...[
+                  LiveCaptionPill(pitch: pitch),
+                  const SizedBox(height: 10),
+                ] else ...[
+                  Semantics(
+                    button: true,
+                    label: 'Open synchronized transcript and waveform viewer',
+                    child: InkWell(
+                      onTap: () => VoiceTranscriptSheet.show(context, pitch),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest.withValues(
+                            alpha: 0.8,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: colorScheme.outlineVariant),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.graphic_eq_rounded,
+                              size: 13,
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Transcript & Audio',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 // Creator & verified badge
                 Row(
                   children: [

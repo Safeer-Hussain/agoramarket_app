@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2+3] - 2026-12-11
+
+### Added
+- Sprint 31: On-Device Voice Pitch Synthesizer and Speech Telemetry.
+- Domain entities `TranscriptSegment` and `VoiceTelemetrySnapshot` modeling time-aligned speech clauses, acoustic amplitude envelopes, WPM pacing, and technical highlights.
+- Zero-dependency deterministic `VoicePitchSynthesizer` generating synchronized transcript segments, skill keyword highlights, and 48-bar acoustic waveforms.
+- CustomPainter-powered `WaveformScrubberBar` supporting tap and horizontal drag seeking with theme-aware M3 styling and mute attenuation.
+- Interactive synchronized transcript HUD (`LiveCaptionPill`) embedded in portrait video overlay and landscape telemetry pane, plus expandable `VoiceTranscriptSheet` with segment jumping, highlight filtering, playback controls, and clipboard export.
+- Comprehensive unit and widget tests (`voice_pitch_telemetry_test.dart`, `voice_transcript_hud_test.dart`) validating speech synthesis, playback timing progression, scrubber interaction, and zero-overflow 800x360 landscape viewport parity.
+
+### Changed
+- Enhanced `VideoFeedProvider`, `VideoReelCanvas`, `VideoOverlayHud`, and `VideoFeedView` to stream synchronized caption progress, seek directly to spoken segments, and toggle live transcript HUD overlays cleanly.
+
 ## [1.0.1+2] - 2026-11-18
 
 ### Added
