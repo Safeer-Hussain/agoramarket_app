@@ -189,7 +189,7 @@
 - Add voice pitch transcription viewer synchronized with reel playback timing.
 - Deliverable: Interactive synchronized transcript HUD for video pitches.
 
-### [ ] Sprint 32: Contract PDF & Invoice Receipt Generator
+### [x] Sprint 32: Contract PDF & Invoice Receipt Generator
 - Build on-device structured invoice export engine for completed escrow milestones.
 - Create `InvoiceReceiptView` displaying tax breakdown, escrow fee calculations, and transaction hash.
 - Deliverable: One-tap invoice export and shareable receipt sheet.

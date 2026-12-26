@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3+4] - 2026-12-26
+
+### Added
+- Sprint 32: Contract PDF and Invoice Receipt Generator.
+- Domain entities `ContractInvoice` and `InvoiceLineItem` modeling itemized escrow principal, 5% protection fees, withholding taxes, settlement currency conversions, and verification hashes.
+- Zero-dependency on-device `InvoiceExportEngine` generating valid PDF 1.4 documents (`%PDF-1.4` binary stream with xref and WinAnsi Helvetica typography), plaintext ledger receipts, JSON audit payloads, and local file exports.
+- SQLite `contract_invoices` table in `AppDatabase` and persistence methods in `ChatRepository` / `ChatRepositoryImpl` with completed milestone invoice seed data for `contract_zoya_01`.
+- Adaptive `InvoiceReceiptView` displaying fee/tax breakdown, interactive withholding tax (`0%`, `5%`, `8%`, `15%`) and settlement currency selectors, verification hash clipboard copy, and one-tap PDF generation across portrait and two-pane landscape viewports.
+- Expandable `InvoiceShareSheet` supporting PDF disk export, formatted receipt copy, structured JSON audit export, and contract thread audit posting.
+- Comprehensive unit and widget tests (`invoice_export_engine_test.dart`, `invoice_receipt_view_test.dart`) covering invoice math, tribunal dispute settlement adjustments, PDF 1.4 binary validation, SQLite roundtrips, milestone completion flow, and 800x360 landscape viewport safety.
+
+### Changed
+- Upgraded `ChatProvider`, `ContractProposalCard`, and `ChatInboxView` to transition accepted milestones to `COMPLETED`, launch `InvoiceReceiptView` on settled or resolved contracts, and browse the cross-contract Escrow Invoice Ledger from the Negotiation Hub toolbar.
+
 ## [1.0.2+3] - 2026-12-11
 
 ### Added

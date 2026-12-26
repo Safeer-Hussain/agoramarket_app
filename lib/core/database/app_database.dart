@@ -6,9 +6,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../domain/entities/bookmark_folder.dart';
+import '../../domain/entities/chat_entities.dart';
 import '../../domain/entities/pitch_bookmark.dart';
 import '../../domain/entities/talent_booking.dart';
 import '../constants/app_constants.dart';
+import '../utils/invoice_export_engine.dart';
 
 class AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
@@ -106,6 +108,31 @@ class AppDatabase {
         tags TEXT NOT NULL,
         notes TEXT NOT NULL,
         saved_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS contract_invoices (
+        id TEXT PRIMARY KEY,
+        invoice_number TEXT NOT NULL,
+        contract_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        contract_title TEXT NOT NULL,
+        issuer_name TEXT NOT NULL,
+        client_name TEXT NOT NULL,
+        contract_status TEXT NOT NULL,
+        gross_amount_usd REAL NOT NULL,
+        escrow_fee_rate REAL NOT NULL,
+        escrow_fee_usd REAL NOT NULL,
+        tax_rate REAL NOT NULL,
+        tax_amount_usd REAL NOT NULL,
+        net_payout_usd REAL NOT NULL,
+        settlement_currency TEXT NOT NULL,
+        exchange_rate_to_usd REAL NOT NULL,
+        transaction_hash TEXT NOT NULL,
+        notes TEXT NOT NULL,
+        issued_at TEXT NOT NULL,
+        line_items_json TEXT NOT NULL
       )
     ''');
   }
@@ -270,6 +297,31 @@ class AppDatabase {
         tags TEXT NOT NULL,
         notes TEXT NOT NULL,
         saved_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE contract_invoices (
+        id TEXT PRIMARY KEY,
+        invoice_number TEXT NOT NULL,
+        contract_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL,
+        contract_title TEXT NOT NULL,
+        issuer_name TEXT NOT NULL,
+        client_name TEXT NOT NULL,
+        contract_status TEXT NOT NULL,
+        gross_amount_usd REAL NOT NULL,
+        escrow_fee_rate REAL NOT NULL,
+        escrow_fee_usd REAL NOT NULL,
+        tax_rate REAL NOT NULL,
+        tax_amount_usd REAL NOT NULL,
+        net_payout_usd REAL NOT NULL,
+        settlement_currency TEXT NOT NULL,
+        exchange_rate_to_usd REAL NOT NULL,
+        transaction_hash TEXT NOT NULL,
+        notes TEXT NOT NULL,
+        issued_at TEXT NOT NULL,
+        line_items_json TEXT NOT NULL
       )
     ''');
 
@@ -501,6 +553,27 @@ class AppDatabase {
       'created_at': now,
     });
 
+    final completedContract = ContractOffer(
+      id: 'contract_zoya_01',
+      conversationId: 'conv_zoya',
+      title: 'Milestone #1: Autonomous Enterprise LLM Routing Core',
+      budget: 2400.0,
+      currency: 'USD',
+      deliveryDays: 10,
+      status: 'COMPLETED',
+      terms: 'Verified deterministic tool orchestration pipeline, SQLite audit log, and unit test suite.',
+      createdAt: now,
+    );
+    await db.insert('contract_offers', completedContract.toMap());
+
+    final seededInvoice = InvoiceExportEngine.buildFromContract(
+      offer: completedContract,
+      clientName: 'Zoya Fatima',
+      settlementCurrency: 'USD',
+      issuedAtIso: now,
+    );
+    await db.insert('contract_invoices', seededInvoice.toMap());
+
     final messages = [
       {
         'id': 'msg_001',
@@ -542,6 +615,16 @@ class AppDatabase {
         'timestamp': '10:42 AM',
         'is_contract': 0,
         'contract_id': null,
+      },
+      {
+        'id': 'msg_005',
+        'conversation_id': 'conv_zoya',
+        'sender_id': 'safeer',
+        'sender_name': 'Safeer Hussain',
+        'text': 'Milestone #1 completed and reconciled in escrow.',
+        'timestamp': 'Oct 29',
+        'is_contract': 1,
+        'contract_id': 'contract_zoya_01',
       },
     ];
     for (final m in messages) {
@@ -859,6 +942,7 @@ class AppDatabase {
     await db.delete('talent_bookings');
     await db.delete('bookmark_folders');
     await db.delete('pitch_bookmarks');
+    await db.delete('contract_invoices');
     await _seedInitialData(db);
   }
 }

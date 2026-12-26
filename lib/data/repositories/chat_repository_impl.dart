@@ -1,5 +1,8 @@
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import '../../core/database/app_database.dart';
 import '../../domain/entities/chat_entities.dart';
+import '../../domain/entities/contract_invoice.dart';
 import '../../domain/repositories/chat_repository.dart';
 
 class ChatRepositoryImpl implements ChatRepository {
@@ -44,6 +47,13 @@ class ChatRepositoryImpl implements ChatRepository {
       where: 'id = ?',
       whereArgs: [message.conversationId],
     );
+  }
+
+  @override
+  Future<List<ContractOffer>> getAllContractOffers() async {
+    final db = await _database.database;
+    final rows = await db.query('contract_offers', orderBy: 'created_at DESC');
+    return rows.map((r) => ContractOffer.fromMap(r)).toList();
   }
 
   @override
@@ -127,6 +137,36 @@ class ChatRepositoryImpl implements ChatRepository {
       {'status': 'RESOLVED'},
       where: 'id = ?',
       whereArgs: [contractId],
+    );
+  }
+
+  @override
+  Future<List<ContractInvoice>> getAllInvoices() async {
+    final db = await _database.database;
+    final rows = await db.query('contract_invoices', orderBy: 'issued_at DESC');
+    return rows.map((r) => ContractInvoice.fromMap(r)).toList();
+  }
+
+  @override
+  Future<ContractInvoice?> getInvoiceForContract(String contractId) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'contract_invoices',
+      where: 'contract_id = ?',
+      whereArgs: [contractId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return ContractInvoice.fromMap(rows.first);
+  }
+
+  @override
+  Future<void> saveInvoice(ContractInvoice invoice) async {
+    final db = await _database.database;
+    await db.insert(
+      'contract_invoices',
+      invoice.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 }

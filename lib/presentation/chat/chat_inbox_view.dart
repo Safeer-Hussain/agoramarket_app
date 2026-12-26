@@ -5,6 +5,7 @@ import '../../core/utils/app_feedback.dart';
 import '../../domain/entities/chat_entities.dart';
 import 'chat_provider.dart';
 import 'chat_conversation_view.dart';
+import 'widgets/invoice_receipt_view.dart';
 
 class ChatInboxView extends StatefulWidget {
   const ChatInboxView({super.key});
@@ -82,6 +83,149 @@ class _ChatInboxViewState extends State<ChatInboxView> {
     );
   }
 
+  void _showInvoicesLedgerSheet(
+    BuildContext context,
+    ChatProvider chatProvider,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final contracts = chatProvider.allContracts;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: screenHeight * 0.85),
+            child: Container(
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainer,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+                border: Border.all(color: colorScheme.outlineVariant),
+              ),
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.receipt_long_rounded,
+                          color: colorScheme.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Escrow Contracts & Invoice Ledger',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close invoice ledger',
+                          onPressed: () => Navigator.of(sheetCtx).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 20,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (contracts.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          'No escrow contract proposals initialized yet.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    else
+                      ...contracts.map((contract) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: colorScheme.outlineVariant,
+                            ),
+                          ),
+                          child: ListTile(
+                            leading: Icon(
+                              Icons.description_outlined,
+                              color: colorScheme.primary,
+                            ),
+                            title: Text(
+                              contract.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '\$${contract.budget.toStringAsFixed(0)} ${contract.currency} • Status: ${contract.status}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            trailing: FilledButton.tonal(
+                              onPressed: () {
+                                Navigator.of(sheetCtx).pop();
+                                InvoiceReceiptView.openForContract(
+                                  context,
+                                  contract,
+                                );
+                              },
+                              child: const Text(
+                                'Invoice',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildContactTile({
     required String name,
     required String role,
@@ -135,6 +279,19 @@ class _ChatInboxViewState extends State<ChatInboxView> {
               ),
             ),
             toolbarHeight: isLandscape ? 36 : 56,
+            actions: [
+              IconButton(
+                icon: Icon(
+                  Icons.receipt_long_rounded,
+                  size: isLandscape ? 18 : 22,
+                  color: colorScheme.primary,
+                ),
+                tooltip: 'Escrow Invoices & Receipts',
+                onPressed: () =>
+                    _showInvoicesLedgerSheet(context, chatProvider),
+              ),
+              const SizedBox(width: 6),
+            ],
             bottom: PreferredSize(
               preferredSize: Size.fromHeight(isLandscape ? 40 : 54),
               child: Padding(

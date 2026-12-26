@@ -1,5 +1,6 @@
 import 'package:agora_market_app/domain/entities/bookmark_folder.dart';
 import 'package:agora_market_app/domain/entities/chat_entities.dart';
+import 'package:agora_market_app/domain/entities/contract_invoice.dart';
 import 'package:agora_market_app/domain/entities/comment.dart';
 import 'package:agora_market_app/domain/entities/pitch_bookmark.dart';
 import 'package:agora_market_app/domain/entities/talent_booking.dart';
@@ -277,6 +278,7 @@ class MockChatRepository implements ChatRepository {
   Map<String, List<ChatMessage>> messages = {};
   Map<String, ContractOffer> contracts = {};
   Map<String, EscrowDispute> disputes = {};
+  Map<String, ContractInvoice> invoices = {};
 
   MockChatRepository() {
     conversations = [
@@ -342,6 +344,10 @@ class MockChatRepository implements ChatRepository {
   }
 
   @override
+  Future<List<ContractOffer>> getAllContractOffers() async =>
+      contracts.values.toList();
+
+  @override
   Future<ContractOffer?> getContractOffer(String contractId) async =>
       contracts[contractId];
 
@@ -390,6 +396,19 @@ class MockChatRepository implements ChatRepository {
     if (curContract != null) {
       contracts[contractId] = curContract.copyWith(status: 'RESOLVED');
     }
+  }
+
+  @override
+  Future<List<ContractInvoice>> getAllInvoices() async =>
+      invoices.values.toList();
+
+  @override
+  Future<ContractInvoice?> getInvoiceForContract(String contractId) async =>
+      invoices[contractId];
+
+  @override
+  Future<void> saveInvoice(ContractInvoice invoice) async {
+    invoices[invoice.contractId] = invoice;
   }
 }
 

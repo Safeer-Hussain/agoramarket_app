@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/invoice_export_engine.dart';
 import '../../domain/entities/chat_entities.dart';
+import '../../domain/entities/contract_invoice.dart';
 import '../../domain/repositories/chat_repository.dart';
 
 class ChatProvider extends ChangeNotifier {
@@ -15,6 +17,7 @@ class ChatProvider extends ChangeNotifier {
   List<ChatMessage> _messages = [];
   final Map<String, ContractOffer> _contractsCache = {};
   final Map<String, EscrowDispute> _disputesCache = {};
+  final Map<String, ContractInvoice> _invoicesCache = {};
 
   bool _isLoading = false;
   bool _isTyping = false;
@@ -70,6 +73,12 @@ class ChatProvider extends ChangeNotifier {
     return _contractsCache[contractId];
   }
 
+  List<ContractOffer> get allContracts => _contractsCache.values.toList();
+  List<ContractInvoice> get allInvoices => _invoicesCache.values.toList();
+
+  ContractInvoice? getInvoiceForContract(String contractId) =>
+      _invoicesCache[contractId];
+
   void setSearchFilter(String filter) {
     _searchFilter = filter;
     notifyListeners();
@@ -81,6 +90,14 @@ class ChatProvider extends ChangeNotifier {
 
     try {
       _conversations = await repository.getConversations();
+      final offers = await repository.getAllContractOffers();
+      for (final offer in offers) {
+        _contractsCache[offer.id] = offer;
+      }
+      final savedInvoices = await repository.getAllInvoices();
+      for (final inv in savedInvoices) {
+        _invoicesCache[inv.contractId] = inv;
+      }
       if (_conversations.isNotEmpty && _activeConversationId == null) {
         _activeConversationId = _conversations.first.id;
       }
@@ -110,6 +127,12 @@ class ChatProvider extends ChangeNotifier {
             );
             if (dispute != null) {
               _disputesCache[msg.contractId!] = dispute;
+            }
+            final invoice = await repository.getInvoiceForContract(
+              msg.contractId!,
+            );
+            if (invoice != null) {
+              _invoicesCache[msg.contractId!] = invoice;
             }
           }
         }
@@ -334,6 +357,99 @@ class ChatProvider extends ChangeNotifier {
       notifyListeners();
       await repository.sendMessage(resolutionMsg);
     }
+  }
+
+  Future<ContractInvoice> generateOrFetchInvoice({
+    required ContractOffer offer,
+    double taxRate = InvoiceExportEngine.defaultTaxRate,
+    String settlementCurrency = 'USD',
+  }) async {
+    final existing =
+        _invoicesCache[offer.id] ??
+        await repository.getInvoiceForContract(offer.id);
+    if (existing != null && existing.contractStatus == offer.status) {
+      _invoicesCache[offer.id] = existing;
+      notifyListeners();
+      return existing;
+    }
+
+    final convIdx = _conversations.indexWhere(
+      (c) => c.id == offer.conversationId,
+    );
+    final clientName = convIdx != -1
+        ? _conversations[convIdx].participantName
+        : 'Escrow Counterparty';
+    final dispute =
+        _disputesCache[offer.id] ??
+        await repository.getDisputeForContract(offer.id);
+
+    final invoice = InvoiceExportEngine.buildFromContract(
+      offer: offer,
+      clientName: clientName,
+      dispute: dispute,
+      taxRate: taxRate,
+      settlementCurrency: settlementCurrency,
+    );
+
+    _invoicesCache[offer.id] = invoice;
+    notifyListeners();
+    await repository.saveInvoice(invoice);
+    return invoice;
+  }
+
+  Future<ContractInvoice> updateInvoiceParameters({
+    required ContractInvoice invoice,
+    required double taxRate,
+    required String settlementCurrency,
+  }) async {
+    final updated = InvoiceExportEngine.recalculateTaxAndCurrency(
+      invoice,
+      taxRate: taxRate,
+      settlementCurrency: settlementCurrency,
+    );
+    _invoicesCache[updated.contractId] = updated;
+    notifyListeners();
+    await repository.saveInvoice(updated);
+    return updated;
+  }
+
+  Future<ContractInvoice> completeContractAndGenerateInvoice(
+    ContractOffer offer, {
+    String settlementCurrency = 'USD',
+  }) async {
+    await updateContractStatus(offer.id, 'COMPLETED');
+    final completedOffer =
+        _contractsCache[offer.id] ?? offer.copyWith(status: 'COMPLETED');
+    return await generateOrFetchInvoice(
+      offer: completedOffer,
+      settlementCurrency: settlementCurrency,
+    );
+  }
+
+  Future<void> shareInvoiceSummaryToThread(ContractInvoice invoice) async {
+    final targetConvId = invoice.conversationId;
+    final receiptText =
+        'Verified Escrow Receipt ${invoice.invoiceNumber}: Net \$${invoice.netPayoutUsd.toStringAsFixed(2)} USD (${invoice.shortHash}).';
+    final sysMsg = ChatMessage(
+      id: 'msg_${_uuid.v4()}',
+      conversationId: targetConvId,
+      senderId: 'system',
+      senderName: 'AgoraMarket Ledger',
+      text: receiptText,
+      timestamp: 'Just now',
+      isContract: false,
+    );
+
+    if (_activeConversationId == targetConvId) {
+      _messages.add(sysMsg);
+    }
+    _updateLastConversationMessage(
+      targetConvId,
+      'Invoice Issued: ${invoice.invoiceNumber}',
+      'Just now',
+    );
+    notifyListeners();
+    await repository.sendMessage(sysMsg);
   }
 
   void _updateLastConversationMessage(

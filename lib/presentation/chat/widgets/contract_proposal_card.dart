@@ -8,6 +8,7 @@ import '../../profile/profile_provider.dart';
 import '../chat_provider.dart';
 import 'arbitration_resolution_modal.dart';
 import 'dispute_resolution_modal.dart';
+import 'invoice_receipt_view.dart';
 
 class ContractProposalCard extends StatelessWidget {
   final ContractOffer offer;
@@ -21,12 +22,13 @@ class ContractProposalCard extends StatelessWidget {
 
     final isPending = offer.status == 'PENDING';
     final isAccepted = offer.status == 'ACCEPTED';
+    final isCompleted = offer.status == 'COMPLETED';
     final isCountered = offer.status == 'COUNTERED';
     final isDisputed = offer.status == 'DISPUTED';
     final isResolved = offer.status == 'RESOLVED';
 
     Color statusColor;
-    if (isAccepted || isResolved) {
+    if (isAccepted || isResolved || isCompleted) {
       statusColor = colorScheme.primary;
     } else if (isDisputed) {
       statusColor = colorScheme.error;
@@ -298,6 +300,44 @@ class ContractProposalCard extends StatelessWidget {
           // Action Buttons if accepted
           if (isAccepted) ...[
             const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: Semantics(
+                button: true,
+                label:
+                    'Mark milestone completed and generate tax invoice receipt',
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colorScheme.primary,
+                    foregroundColor: colorScheme.onPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final invoice = await chatProvider
+                        .completeContractAndGenerateInvoice(
+                          offer,
+                          settlementCurrency: activeCurrency,
+                        );
+                    if (!context.mounted) return;
+                    AppFeedback.showSuccess(
+                      context,
+                      'Milestone settled. Invoice ${invoice.invoiceNumber} ready.',
+                    );
+                    await InvoiceReceiptView.openInvoice(context, invoice);
+                  },
+                  icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                  label: const Text(
+                    'Complete & Issue Invoice',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -329,6 +369,81 @@ class ContractProposalCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ],
+
+          // Settled Milestone Invoice Card
+          if (isCompleted) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: colorScheme.primary.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.verified_rounded,
+                        size: 18,
+                        color: colorScheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'ESCROW MILESTONE COMPLETED',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: colorScheme.primary,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Escrow disbursement verified. Tax & fee receipt ready for PDF export.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 36,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: colorScheme.primary,
+                        foregroundColor: colorScheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () =>
+                          InvoiceReceiptView.openForContract(context, offer),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
+                      label: const Text(
+                        'View & Export Invoice',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
 
@@ -457,38 +572,74 @@ class ContractProposalCard extends StatelessWidget {
                       color: colorScheme.primary.withValues(alpha: 0.6),
                     ),
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.verified_user_rounded,
-                        size: 18,
-                        color: colorScheme.primary,
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.verified_user_rounded,
+                            size: 18,
+                            color: colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'TRIBUNAL RULING ENFORCED',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: colorScheme.primary,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  dispute?.resolutionNotes ?? 'Settlement disbursed according to protocol ruling.',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'TRIBUNAL RULING ENFORCED',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: colorScheme.primary,
-                                letterSpacing: 0.5,
-                              ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 34,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: colorScheme.primary,
+                            side: BorderSide(
+                              color: colorScheme.primary.withValues(alpha: 0.5),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              dispute?.resolutionNotes ?? 'Settlement disbursed according to protocol ruling.',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                          ],
+                          ),
+                          onPressed: () => InvoiceReceiptView.openForContract(
+                            context,
+                            offer,
+                          ),
+                          icon: const Icon(
+                            Icons.receipt_long_rounded,
+                            size: 15,
+                          ),
+                          label: const Text(
+                            'View Settlement Invoice',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                     ],
